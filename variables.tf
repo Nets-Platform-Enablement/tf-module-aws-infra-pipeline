@@ -97,6 +97,12 @@ variable "terraform_version" {
   default     = "latest"
 }
 
+variable "require_terraform_lockfile" {
+  description = "Require a committed provider lock file in the Terraform root and verify it during initialization"
+  type        = bool
+  default     = false
+}
+
 variable "tflint_version" {
   description = "The version of tflint to use, either semantic version number or 'latest'"
   type        = string

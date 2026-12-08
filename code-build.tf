@@ -1,5 +1,10 @@
 # CodeBuild
 locals {
+  terraform_init = chomp(templatefile("${path.module}/files/terraform_init.yml.tftpl", {
+    BACKENDFILE      = var.tfbackend_file
+    REQUIRE_LOCKFILE = var.require_terraform_lockfile
+  }))
+
   terraform_package = "${aws_s3_bucket.packages.bucket}/${local.packages.terraform.target}"
   tflint_package    = "${aws_s3_bucket.packages.bucket}/${local.packages.tflint.target}"
   # Use provided security groups or the default one we create
@@ -86,10 +91,10 @@ resource "aws_codebuild_project" "tflint" {
     buildspec = templatefile(
       "${path.module}/files/buildspec_tflint.yml.tftpl",
       {
-        TF_SOURCE     = local.terraform_package,
-        TFLINT_SOURCE = local.tflint_package,
-        DIRECTORY     = var.directory,
-        BACKENDFILE   = var.tfbackend_file,
+        TF_SOURCE      = local.terraform_package,
+        TFLINT_SOURCE  = local.tflint_package,
+        DIRECTORY      = var.directory,
+        TERRAFORM_INIT = local.terraform_init,
       }
     )
   }
@@ -185,10 +190,10 @@ resource "aws_codebuild_project" "tf_plan" {
     buildspec = templatefile(
       "${path.module}/files/buildspec_tf_plan.yml.tftpl",
       {
-        TF_SOURCE   = local.terraform_package,
-        DIRECTORY   = var.directory,
-        EXTRA_FILES = var.extra_build_artifacts == null ? [] : compact(tolist(var.extra_build_artifacts)),
-        BACKENDFILE = var.tfbackend_file
+        TF_SOURCE      = local.terraform_package,
+        DIRECTORY      = var.directory,
+        EXTRA_FILES    = var.extra_build_artifacts == null ? [] : compact(tolist(var.extra_build_artifacts)),
+        TERRAFORM_INIT = local.terraform_init
       }
     )
   }
@@ -242,7 +247,7 @@ resource "aws_codebuild_project" "validate_plan" {
         TFLINT_SOURCE   = local.tflint_package,
         DIRECTORY       = var.directory,
         EXTRA_FILES     = var.extra_build_artifacts == null ? [] : compact(tolist(var.extra_build_artifacts)),
-        BACKENDFILE     = var.tfbackend_file,
+        TERRAFORM_INIT  = local.terraform_init,
         ENABLE_CHECKOV  = var.enable_checkov,
         CHECKOV_VERSION = var.checkov_version,
         LATEST_CHECKOV  = var.checkov_version == "latest",
@@ -315,10 +320,10 @@ resource "aws_codebuild_project" "tf_apply" {
     buildspec = templatefile(
       "${path.module}/files/buildspec_tf_apply.yml.tftpl",
       {
-        TF_SOURCE    = local.terraform_package,
-        DIRECTORY    = var.directory,
-        BACKENDFILE  = var.tfbackend_file,
-        CUSTOM_IMAGE = local.use_custom_codebuild_image
+        TF_SOURCE      = local.terraform_package,
+        DIRECTORY      = var.directory,
+        TERRAFORM_INIT = local.terraform_init,
+        CUSTOM_IMAGE   = local.use_custom_codebuild_image
       }
     )
   }
