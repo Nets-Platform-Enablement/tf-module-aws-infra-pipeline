@@ -15,7 +15,7 @@ phases:
   build:
     commands:
       - cd "$CODEBUILD_SRC_DIR/${DIRECTORY}"
-      - terraform init %{ if BACKENDFILE != "" } -backend-config ${BACKENDFILE} %{ endif } -upgrade -no-color
+${TERRAFORM_INIT}
       - cp -av $CODEBUILD_SRC_DIR_TerraformPlan/* .
       - terraform apply thePlan.tfp
 

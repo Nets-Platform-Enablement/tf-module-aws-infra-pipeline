@@ -87,6 +87,7 @@ Terraform 1.9 or newer is required because the module validates `custom_codebuil
 | variables_file | File to provide terraform the variables with | string | "" | If not given, will automatically try to use `environments/{environment}.tfvars` |
 | tfbackend_file | File to provide terraform the backend config with | string | "" | Naming convension: {environment}.s3.tfbackend, see [HashiCorp documentation](https://developer.hashicorp.com/terraform/language/settings/backends/configuration#using-a-backend-block) |
 | terraform_version | The version of Terraform to use | string | "latest" | Either semantic version number or "latest" |
+| require_terraform_lockfile | Require a provider lock file in the pipeline's Terraform root and verify it during initialization | bool | false | Set to `true` after committing `.terraform.lock.hcl` |
 | tflint_version | The version of tflint to use | string | "latest" | Either semantic version number or "latest" |
 | checkov_version | The version of checkov to use | string | "latest" | Either semantic version number or "latest" |
 | codebuild_image_id | ID of the CodeBuild instance image | string | "aws/codebuild/standard:7.0" | [CodeBuild documentation](https://docs.aws.amazon.com/codebuild/latest/userguide/ec2-compute-images.html) |
@@ -120,6 +121,12 @@ extra_build_artifacts = ["lambda.zip", "build/**/*"]
 ```
 
 Use the same artifact configuration in test and production, regardless of the approval setting. Existing legacy pipelines with automatic approval must list any required generated files when upgrading: these files previously remained in the same build workspace because plan and apply ran in one job.
+
+## Provider Lock Files
+
+CodeBuild uses standard `terraform init` so existing provider locks are honored. A fresh checkout without a lock file can still select new provider versions. To enforce a lock file, commit `.terraform.lock.hcl` in the Terraform root configured by `directory`, then set `require_terraform_lockfile = true`. This makes each Terraform initialization in the pipeline fail if the file is missing and run with `-lockfile=readonly` when it is present. Include checksums for the CodeBuild platform and any developer platforms that use the root.
+
+To upgrade providers, update the version constraints and lock file in a pull request. Run `terraform init -upgrade` in the root when preparing that change and review the resulting provider selections before merging.
 
 ## State Locking Configuration
 

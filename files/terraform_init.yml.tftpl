@@ -1,0 +1,8 @@
+%{ if REQUIRE_LOCKFILE }
+      - |
+        if [ ! -f .terraform.lock.hcl ]; then
+          echo "Missing .terraform.lock.hcl in $(pwd). Commit the provider lock file for this Terraform root." >&2
+          exit 1
+        fi
+%{ endif }
+      - terraform init%{ if BACKENDFILE != "" } -backend-config ${BACKENDFILE}%{ endif }%{ if REQUIRE_LOCKFILE } -lockfile=readonly%{ endif } -no-color
